@@ -24,33 +24,33 @@ Smith.ai MCP server is a [Model Context Protocol](https://modelcontextprotocol.i
 
 The server registers 9 tools.
 
-| Tool | What it does |
-| --- | --- |
-| `get_account` | Account information and settings. |
-| `list_calls` | Paginated call records (`limit` up to 100), with optional `date_from` and `date_to` filters in YYYY-MM-DD format. |
-| `get_call` | One call record by ID. |
-| `request_outbound_call` | Ask Smith.ai's receptionist team to place an outbound call. |
-| `list_campaigns` | List outreach campaigns. |
-| `get_campaign` | One campaign by ID. |
-| `create_campaign` | Create an outreach campaign from a name, script and contact list. |
-| `update_campaign` | Update a campaign's name, script or status. |
-| `get_campaign_stats` | Performance statistics for a campaign. |
+| Tool                    | What it does                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `get_account`           | Account information and settings.                                                                                 |
+| `list_calls`            | Paginated call records (`limit` up to 100), with optional `date_from` and `date_to` filters in YYYY-MM-DD format. |
+| `get_call`              | One call record by ID.                                                                                            |
+| `request_outbound_call` | Ask Smith.ai's receptionist team to place an outbound call.                                                       |
+| `list_campaigns`        | List outreach campaigns.                                                                                          |
+| `get_campaign`          | One campaign by ID.                                                                                               |
+| `create_campaign`       | Create an outreach campaign from a name, script and contact list.                                                 |
+| `update_campaign`       | Update a campaign's name, script or status.                                                                       |
+| `get_campaign_stats`    | Performance statistics for a campaign.                                                                            |
 
 ### Prompts and resources
 
 The server also registers three prompts and three resources.
 
-| Prompt | What it does |
-| --- | --- |
-| `receptionist_call_brief` | Briefs the receptionist team for a call, from a contact name and purpose. |
-| `campaign_launch_checklist` | Checklist for launching a campaign, from a campaign name. |
-| `call_outcome_summary` | Summarizes call outcomes between two dates. |
+| Prompt                      | What it does                                                              |
+| --------------------------- | ------------------------------------------------------------------------- |
+| `receptionist_call_brief`   | Briefs the receptionist team for a call, from a contact name and purpose. |
+| `campaign_launch_checklist` | Checklist for launching a campaign, from a campaign name.                 |
+| `call_outcome_summary`      | Summarizes call outcomes between two dates.                               |
 
-| Resource | What it provides |
-| --- | --- |
-| `smith-ai://campaigns` | Campaigns as JSON reference data. |
-| `smith-ai://recent_calls` | The last 25 call records as JSON. |
-| `smith-ai://security-notes` | Security notes for the server. |
+| Resource                    | What it provides                  |
+| --------------------------- | --------------------------------- |
+| `smith-ai://campaigns`      | Campaigns as JSON reference data. |
+| `smith-ai://recent_calls`   | The last 25 call records as JSON. |
+| `smith-ai://security-notes` | Security notes for the server.    |
 
 ## Requirements
 
@@ -86,20 +86,20 @@ Server messages that say to run `smith-ai-mcp-setup` mean `uv run smith-ai-mcp-s
 
 The server sends the key as a bearer token in the `Authorization` header. It reads these variables:
 
-| Variable | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `SMITH_API_KEY` | Yes (saved by setup) | Keyring, then `~/.smith-ai-mcp/.env` | Smith.ai API key. |
-| `SMITH_AI_MCP_USE_KEYRING` | No | `1` | Set to `0`, `false`, `no` or `off` to skip the operating system keyring and use the `.env` file. |
+| Variable                   | Required             | Default                              | Purpose                                                                                          |
+| -------------------------- | -------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `SMITH_API_KEY`            | Yes (saved by setup) | Keyring, then `~/.smith-ai-mcp/.env` | Smith.ai API key.                                                                                |
+| `SMITH_AI_MCP_USE_KEYRING` | No                   | `1`                                  | Set to `0`, `false`, `no` or `off` to skip the operating system keyring and use the `.env` file. |
 
 ### Credential storage
 
 By default your API key (`SMITH_API_KEY`) is stored in your operating system's native secret store via the cross-platform [`keyring`](https://github.com/jaraco/keyring) library:
 
-| OS | Backend |
-| --- | --- |
-| macOS | Keychain |
-| Windows | Credential Manager |
-| Linux | Secret Service (GNOME Keyring / KWallet) |
+| OS      | Backend                                  |
+| ------- | ---------------------------------------- |
+| macOS   | Keychain                                 |
+| Windows | Credential Manager                       |
+| Linux   | Secret Service (GNOME Keyring / KWallet) |
 
 The secret is saved under the service name `smith-ai-mcp`. Nothing is written to disk in clear text.
 
@@ -124,7 +124,13 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
   "mcpServers": {
     "smith-ai": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/smith-ai-mcp", "smith-ai-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/smith-ai-mcp",
+        "smith-ai-mcp"
+      ]
     }
   }
 }
@@ -138,13 +144,13 @@ Stdio is the default. Set `SMITH_AI_MCP_TRANSPORT=streamable-http` to serve the 
 
 > **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `SMITH_AI_MCP_ALLOWED_HOSTS` and `SMITH_AI_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `SMITH_AI_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. An empty value selects `stdio`. |
-| `SMITH_AI_MCP_HOST` | `127.0.0.1` | Bind address. An empty value selects `127.0.0.1`. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `SMITH_AI_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `SMITH_AI_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `SMITH_AI_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
+| Variable                       | Default     | Purpose                                                                                                                                                                                    |
+| ------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SMITH_AI_MCP_TRANSPORT`       | `stdio`     | `stdio` or `streamable-http`. An empty value selects `stdio`.                                                                                                                              |
+| `SMITH_AI_MCP_HOST`            | `127.0.0.1` | Bind address. An empty value selects `127.0.0.1`. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `SMITH_AI_MCP_ALLOWED_HOSTS`. |
+| `PORT`                         | `8080`      | Port; must be an integer.                                                                                                                                                                  |
+| `SMITH_AI_MCP_ALLOWED_HOSTS`   | unset       | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`.                                                               |
+| `SMITH_AI_MCP_ALLOWED_ORIGINS` | unset       | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted.                                   |
 
 Smith.ai credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
 
@@ -169,20 +175,20 @@ curl -sS http://127.0.0.1:8080/mcp \
 
 A failed tool call returns an MCP error result (`isError`) whose text starts with "Error executing tool" and the tool name, followed by a fixed message. The server never passes a Smith.ai response body, a request URL, a credential or a rejected input value back to the client. For example: "Error executing tool get_call: The requested Smith.ai resource was not found (HTTP 404). Check the resource ID."
 
-| Situation | Message after the prefix |
-| --- | --- |
-| Credentials missing | "Missing SMITH_API_KEY. Run: smith-ai-mcp-setup. Restart the MCP server after setup." |
-| Authentication rejected (HTTP 401) | "Smith.ai authentication failed (HTTP 401). Re-run smith-ai-mcp-setup to reconnect." |
-| Access denied (HTTP 403) | "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so)." |
-| Not found (HTTP 404) | "The requested Smith.ai resource was not found (HTTP 404). Check the resource ID." |
-| Rate limited (HTTP 429) | After the retries below: "Smith.ai rate limit reached (HTTP 429). Retry after N seconds." |
-| Any other HTTP error | "Smith.ai returned HTTP 500: service unavailable." The status varies, and the reason is a fixed phrase such as "request rejected", "conflict", "validation failed" or "service unavailable". |
-| Redirect | "Smith.ai returned HTTP 302: redirect rejected." Redirects are never followed. |
-| Response that is not JSON | "Smith.ai returned HTTP 200: invalid JSON response." |
-| Cannot reach Smith.ai (read) | "Smith.ai could not be reached. Check connectivity and retry." |
-| Cannot reach Smith.ai (write) | "Smith.ai could not be reached while submitting this change; the outcome is unknown. Check whether it completed before retrying." |
-| Invalid arguments | A message such as "Argument validation error for 'limit': expected integer greater than or equal to 1 and less than or equal to 100." or "Invalid argument 'status': expected a non-empty string of at most 128 characters without controls." |
-| Anything else | The prefix alone, with no detail. |
+| Situation                          | Message after the prefix                                                                                                                                                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credentials missing                | "Missing SMITH_API_KEY. Run: smith-ai-mcp-setup. Restart the MCP server after setup."                                                                                                                                                         |
+| Authentication rejected (HTTP 401) | "Smith.ai authentication failed (HTTP 401). Re-run smith-ai-mcp-setup to reconnect."                                                                                                                                                          |
+| Access denied (HTTP 403)           | "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so)."                                                                                             |
+| Not found (HTTP 404)               | "The requested Smith.ai resource was not found (HTTP 404). Check the resource ID."                                                                                                                                                            |
+| Rate limited (HTTP 429)            | After the retries below: "Smith.ai rate limit reached (HTTP 429). Retry after N seconds."                                                                                                                                                     |
+| Any other HTTP error               | "Smith.ai returned HTTP 500: service unavailable." The status varies, and the reason is a fixed phrase such as "request rejected", "conflict", "validation failed" or "service unavailable".                                                  |
+| Redirect                           | "Smith.ai returned HTTP 302: redirect rejected." Redirects are never followed.                                                                                                                                                                |
+| Response that is not JSON          | "Smith.ai returned HTTP 200: invalid JSON response."                                                                                                                                                                                          |
+| Cannot reach Smith.ai (read)       | "Smith.ai could not be reached. Check connectivity and retry."                                                                                                                                                                                |
+| Cannot reach Smith.ai (write)      | "Smith.ai could not be reached while submitting this change; the outcome is unknown. Check whether it completed before retrying."                                                                                                             |
+| Invalid arguments                  | A message such as "Argument validation error for 'limit': expected integer greater than or equal to 1 and less than or equal to 100." or "Invalid argument 'status': expected a non-empty string of at most 128 characters without controls." |
+| Anything else                      | The prefix alone, with no detail.                                                                                                                                                                                                             |
 
 Every Smith.ai request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing or unreadable) and retries, up to 3 times per request and 60 seconds of total waiting; if the next wait would exceed what is left, the tool returns the rate-limit message at once. The server does not retry timeouts, connection failures or 5xx responses. A call to a name that is not a registered tool returns "Unknown tool. Choose a name from tools/list." A failed resource read returns "Smith.ai resource was not found." or "Error reading Smith.ai resource."
 
