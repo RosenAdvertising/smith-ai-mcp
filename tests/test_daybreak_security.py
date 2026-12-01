@@ -6,16 +6,27 @@ import stat
 from unittest.mock import Mock
 
 import pytest
-from mcp.types import CallToolRequestParams
+from mcp.server import ServerRequestContext
+from mcp.server.session import ServerSession
+from mcp.types import LATEST_PROTOCOL_VERSION, CallToolRequestParams, CallToolResult
+
 from smith_ai_mcp import client, credentials, server
 
 
-def invoke(name, arguments):
-    return asyncio.run(
+def invoke(name, arguments) -> CallToolResult:
+    context = ServerRequestContext(
+        session=Mock(spec=ServerSession),
+        lifespan_context={},
+        protocol_version=LATEST_PROTOCOL_VERSION,
+        method="tools/call",
+    )
+    result = asyncio.run(
         server.mcp._handle_call_tool(
-            None, CallToolRequestParams(name=name, arguments=arguments)
+            context, CallToolRequestParams(name=name, arguments=arguments)
         )
     )
+    assert isinstance(result, CallToolResult)
+    return result
 
 
 def text(result):
