@@ -4,11 +4,13 @@ import json
 import os
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
+from typing import Literal
 from urllib.parse import urlsplit
 
 import pytest
 import requests
 from mcp import Client
+from mcp.types import TextContent
 
 # Prevent credential lookup when test modules first import the server.
 os.environ["SMITH_API_KEY"] = "synthetic-key"
@@ -28,7 +30,7 @@ class Vendor:
         self.campaigns = [{"id": "demo-1", "name": "Follow-up", "status": "inactive"}]
         self.reads = []
         self.mutations = []
-        self.failure = None
+        self.failure: tuple[int | Literal["timeout"], str] | None = None
 
     def request(self, method, url, *, params, json, **kwargs):
         path = urlsplit(url).path
@@ -99,6 +101,7 @@ def gold_adapter(vendor):
                     finally:
                         vendor.failure = None
                 assert result.is_error
+                assert isinstance(result.content[0], TextContent)
                 return result.content[0].text
 
             yield SimpleNamespace(

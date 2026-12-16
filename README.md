@@ -14,8 +14,13 @@ Synthetic result for an account with one campaign
 
 ```json
 {
-  "campaigns": [{"id": "demo-1", "name": "Follow-up", "status": "inactive"}],
-  "meta": {"returned": 1, "requested_limit": 25, "has_more": false, "next_page": null}
+  "campaigns": [{ "id": "demo-1", "name": "Follow-up", "status": "inactive" }],
+  "meta": {
+    "returned": 1,
+    "requested_limit": 25,
+    "has_more": false,
+    "next_page": null
+  }
 }
 ```
 
@@ -53,15 +58,15 @@ uv run --locked smith-ai-mcp-setup
 
 Setup saves the key and contacts Smith.ai to verify it. Restart the server after changing credentials. Keep secrets out of client configuration and version control. The [example environment file](.env.example) lists the supported settings.
 
-| Variable | Required | Default or source | Purpose |
-| --- | --- | --- | --- |
-| `SMITH_API_KEY` | Yes for vendor requests | Smith.ai dashboard, saved by setup | Authenticate with Smith.ai. |
-| `SMITH_AI_MCP_USE_KEYRING` | No | `1` | Set to `0`, `false`, `no` or `off` to use file storage. |
-| `SMITH_AI_MCP_TRANSPORT` | No | `stdio` | Set to `streamable-http` for HTTP. |
-| `SMITH_AI_MCP_HOST` | No | `127.0.0.1` | HTTP bind address. |
-| `PORT` | No | `8080` | HTTP port number. |
-| `SMITH_AI_MCP_ALLOWED_HOSTS` | For non-loopback HTTP | Operator configuration | Comma-separated accepted hosts with ports, such as `mcp.example.com:8080`. |
-| `SMITH_AI_MCP_ALLOWED_ORIGINS` | No | Operator configuration | Comma-separated browser origins, such as `https://client.example.com`. |
+| Variable                       | Required                | Default or source                  | Purpose                                                                    |
+| ------------------------------ | ----------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
+| `SMITH_API_KEY`                | Yes for vendor requests | Smith.ai dashboard, saved by setup | Authenticate with Smith.ai.                                                |
+| `SMITH_AI_MCP_USE_KEYRING`     | No                      | `1`                                | Set to `0`, `false`, `no` or `off` to use file storage.                    |
+| `SMITH_AI_MCP_TRANSPORT`       | No                      | `stdio`                            | Set to `streamable-http` for HTTP.                                         |
+| `SMITH_AI_MCP_HOST`            | No                      | `127.0.0.1`                        | HTTP bind address.                                                         |
+| `PORT`                         | No                      | `8080`                             | HTTP port number.                                                          |
+| `SMITH_AI_MCP_ALLOWED_HOSTS`   | For non-loopback HTTP   | Operator configuration             | Comma-separated accepted hosts with ports, such as `mcp.example.com:8080`. |
+| `SMITH_AI_MCP_ALLOWED_ORIGINS` | No                      | Operator configuration             | Comma-separated browser origins, such as `https://client.example.com`.     |
 
 ## Connect a client
 
@@ -76,7 +81,13 @@ Add this entry to `claude_desktop_config.json` in Claude Desktop's developer set
   "mcpServers": {
     "smith-ai": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/smith-ai-mcp", "smith-ai-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/smith-ai-mcp",
+        "smith-ai-mcp"
+      ]
     }
   }
 }
@@ -99,7 +110,13 @@ Add the following to `.cursor/mcp.json` in your project.
   "mcpServers": {
     "smith-ai": {
       "command": "uv",
-      "args": ["run", "--locked", "--directory", "/absolute/path/to/smith-ai-mcp", "smith-ai-mcp"]
+      "args": [
+        "run",
+        "--locked",
+        "--directory",
+        "/absolute/path/to/smith-ai-mcp",
+        "smith-ai-mcp"
+      ]
     }
   }
 }
@@ -128,40 +145,46 @@ This contacts Smith.ai and prints `Connected to Smith.ai.` and `smith-ai-mcp is 
 ## Tools
 
 <!-- tools:start -->
-| Tool | Effect | Use |
-| --- | --- | --- |
-| `get_account` | Read | Read account settings where the plan permits. |
-| `list_calls` | Read | Read a page with optional `date_from` and `date_to` in YYYY-MM-DD format. |
-| `get_call` | Read | Retrieve a call by `call_id` from the call list. |
-| `request_outbound_call` | Write | Submit a real call request with `contact_name` and `phone_number`. Optional `instructions` and `priority` (normal or urgent). Repeating can place another call. |
-| `list_campaigns` | Read | Read one page of campaigns. No status filter is sent. Returned statuses depend on Smith.ai. |
-| `get_campaign` | Read | Retrieve a campaign by `campaign_id` from the campaign list. |
-| `create_campaign` | Write | Create a campaign with `name`, `script` and `contacts`. Repeating can create a duplicate. |
-| `update_campaign` | Write | Overwrite at least one of `name`, `script` or `status` for a `campaign_id`. Status accepts up to 128 characters without controls. |
-| `get_campaign_stats` | Read | Retrieve vendor statistics for one `campaign_id`. |
+
+| Tool                    | Effect | Use                                                                                                                                                             |
+| ----------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_account`           | Read   | Read account settings where the plan permits.                                                                                                                   |
+| `list_calls`            | Read   | Read a page with optional `date_from` and `date_to` in YYYY-MM-DD format.                                                                                       |
+| `get_call`              | Read   | Retrieve a call by `call_id` from the call list.                                                                                                                |
+| `request_outbound_call` | Write  | Submit a real call request with `contact_name` and `phone_number`. Optional `instructions` and `priority` (normal or urgent). Repeating can place another call. |
+| `list_campaigns`        | Read   | Read one page of campaigns. No status filter is sent. Returned statuses depend on Smith.ai.                                                                     |
+| `get_campaign`          | Read   | Retrieve a campaign by `campaign_id` from the campaign list.                                                                                                    |
+| `create_campaign`       | Write  | Create a campaign with `name`, `script` and `contacts`. Repeating can create a duplicate.                                                                       |
+| `update_campaign`       | Write  | Overwrite at least one of `name`, `script` or `status` for a `campaign_id`. Status accepts up to 128 characters without controls.                               |
+| `get_campaign_stats`    | Read   | Retrieve vendor statistics for one `campaign_id`.                                                                                                               |
+
 <!-- tools:end -->
 
 ## Prompts
 
 <!-- prompts:start -->
-| Prompt | Arguments | Result |
-| --- | --- | --- |
-| `receptionist_call_brief` | `contact_name`, `purpose` | Draft a brief and distinguish it from a submitted request. |
-| `campaign_launch_checklist` | `campaign_name` | Check returned campaigns for duplicate names and review the script and contacts before creation. |
-| `call_outcome_summary` | `date_from`, `date_to` | Report counts, connection rate, denominator, coverage and missing outcomes. |
+
+| Prompt                      | Arguments                 | Result                                                                                           |
+| --------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ |
+| `receptionist_call_brief`   | `contact_name`, `purpose` | Draft a brief and distinguish it from a submitted request.                                       |
+| `campaign_launch_checklist` | `campaign_name`           | Check returned campaigns for duplicate names and review the script and contacts before creation. |
+| `call_outcome_summary`      | `date_from`, `date_to`    | Report counts, connection rate, denominator, coverage and missing outcomes.                      |
+
 <!-- prompts:end -->
 
 ## Resources
 
 <!-- resources:start -->
-| Resource | Format | Contents |
-| --- | --- | --- |
-| `smith-ai://capabilities` | JSON | Live registry, tool effects, groups, paging and counts. |
-| `smith-ai://guide/workflows` | Markdown | Filters, ID lookup, paging and examples. |
-| `smith-ai://reference/safety` | Markdown | Permissions, receptionist text, retries and error recovery. |
-| `smith-ai://security-notes` | Markdown | Compatibility alias for the safety reference. |
-| `smith-ai://campaigns` | JSON | First page only, up to 25 campaigns. No status filter is sent. Returned statuses depend on Smith.ai. |
-| `smith-ai://recent_calls` | JSON | First page of up to 25 call records in vendor order. |
+
+| Resource                      | Format   | Contents                                                                                             |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------- |
+| `smith-ai://capabilities`     | JSON     | Live registry, tool effects, groups, paging and counts.                                              |
+| `smith-ai://guide/workflows`  | Markdown | Filters, ID lookup, paging and examples.                                                             |
+| `smith-ai://reference/safety` | Markdown | Permissions, receptionist text, retries and error recovery.                                          |
+| `smith-ai://security-notes`   | Markdown | Compatibility alias for the safety reference.                                                        |
+| `smith-ai://campaigns`        | JSON     | First page only, up to 25 campaigns. No status filter is sent. Returned statuses depend on Smith.ai. |
+| `smith-ai://recent_calls`     | JSON     | First page of up to 25 call records in vendor order.                                                 |
+
 <!-- resources:end -->
 
 ## Safety
@@ -188,16 +211,16 @@ The server sends request arguments and a bearer credential to Smith.ai. Results 
 
 ## Troubleshooting
 
-| Symptom | Next step |
-| --- | --- |
-| `AUTH_FAILED` or `PERMISSION_DENIED` | Check for a stale exported key, rerun setup, restart the server and check account permissions. |
-| Server missing from the client | Check the absolute path and whether the client can run `uv`. Restart the client. |
-| `RATE_LIMITED` | Follow the wait in the error. Only HTTP 429 triggers retries, up to three with a total wait of 60 seconds. Missing or invalid Retry-After values default to 10 seconds. |
-| JSON parse error or unexpected token | Run the server entry point in stdio mode. Keep shell banners and wrapper logs off stdout. |
-| HTTP connection fails | Check the transport, port and `/mcp` path. A non-loopback address requires allowed hosts. Check browser origins and proxy access. |
-| `VALIDATION_ERROR` or `NOT_FOUND` | Correct the named field or look up the ID again with the appropriate list tool. |
-| `TIMEOUT` or `UPSTREAM_ERROR` | Check connectivity and service status. The request timeout is 30 seconds. Reconcile writes before resubmitting. Redirects are rejected. |
-| `UNSUPPORTED` | Check the available tools or use the Smith.ai dashboard. |
+| Symptom                              | Next step                                                                                                                                                               |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_FAILED` or `PERMISSION_DENIED` | Check for a stale exported key, rerun setup, restart the server and check account permissions.                                                                          |
+| Server missing from the client       | Check the absolute path and whether the client can run `uv`. Restart the client.                                                                                        |
+| `RATE_LIMITED`                       | Follow the wait in the error. Only HTTP 429 triggers retries, up to three with a total wait of 60 seconds. Missing or invalid Retry-After values default to 10 seconds. |
+| JSON parse error or unexpected token | Run the server entry point in stdio mode. Keep shell banners and wrapper logs off stdout.                                                                               |
+| HTTP connection fails                | Check the transport, port and `/mcp` path. A non-loopback address requires allowed hosts. Check browser origins and proxy access.                                       |
+| `VALIDATION_ERROR` or `NOT_FOUND`    | Correct the named field or look up the ID again with the appropriate list tool.                                                                                         |
+| `TIMEOUT` or `UPSTREAM_ERROR`        | Check connectivity and service status. The request timeout is 30 seconds. Reconcile writes before resubmitting. Redirects are rejected.                                 |
+| `UNSUPPORTED`                        | Check the available tools or use the Smith.ai dashboard.                                                                                                                |
 
 ## Development
 

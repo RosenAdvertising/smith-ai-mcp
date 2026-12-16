@@ -124,16 +124,28 @@ CampaignId = Annotated[str, Field(description="Campaign ID from list_campaigns."
 ContactName = Annotated[str, Field(description="Name of the person to call.")]
 
 READ = ToolAnnotations(
-    readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 CREATE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=False,
+    idempotent_hint=False,
+    open_world_hint=True,
 )
 UPDATE = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=True,
+    open_world_hint=True,
 )
 OUTBOUND = ToolAnnotations(
-    readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True
+    read_only_hint=False,
+    destructive_hint=True,
+    idempotent_hint=False,
+    open_world_hint=True,
 )
 
 PAGING_PARAMETERS = {
@@ -385,6 +397,8 @@ async def capabilities_resource() -> str:
     resources = await mcp.list_resources()
     entries = {}
     for tool in tools:
+        if tool.annotations is None:
+            raise ValueError(f"Missing annotations for tool {tool.name}")
         meta = TOOL_METADATA[tool.name]
         entries[tool.name] = {
             "class": "R" if tool.annotations.read_only_hint else "W",

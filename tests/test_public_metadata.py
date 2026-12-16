@@ -41,7 +41,7 @@ def test_manifest_matches_lock_runtime_and_registry():
     assert settings.keys() == set(re.findall(r"^(\w+)=", sample, re.MULTILINE))
     assert settings.keys() == set(
         re.findall(
-            r"^\| `([A-Z_]+)` \|", README.split("## Connect a client")[0], re.MULTILINE
+            r"^\| `([A-Z_]+)` +\|", README.split("## Connect a client")[0], re.MULTILINE
         )
     )
 

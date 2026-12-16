@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from mcp import Client
+from mcp.types import ContentBlock, TextContent, TextResourceContents
 
 from smith_ai_mcp.server import mcp
 
@@ -15,18 +16,23 @@ README = (ROOT / "README.md").read_text(encoding="utf-8")
 DATES = {"date_from": "2026-09-01", "date_to": "2026-09-07"}
 
 
-async def call(client, tool_name, **arguments):
+def text(content: ContentBlock) -> str:
+    assert isinstance(content, TextContent)
+    return content.text
+
+
+async def call(client: Client, tool_name, **arguments):
     result = await client.call_tool(tool_name, arguments)
     assert not result.is_error, result.content
-    data = json.loads(result.content[0].text)
+    data = json.loads(text(result.content[0]))
     if tool_name.startswith(("get_", "list_")):
         assert result.structured_content == data
     return data
 
 
-async def prompt(client, name, **arguments):
+async def prompt(client: Client, name, **arguments):
     result = await client.get_prompt(name, arguments)
-    return result.messages[0].content.text
+    return text(result.messages[0].content)
 
 
 def test_worked_read_preserves_returned_campaign_status_without_filtering(vendor):
@@ -52,13 +58,14 @@ def test_worked_read_preserves_returned_campaign_status_without_filtering(vendor
             resources = (await client.list_resources()).resources
             desc = next(r.description for r in resources if str(r.uri) == uri)
             scope = "No status filter is sent. Returned statuses depend on Smith.ai."
-            assert "25" in desc and scope in desc
+            assert desc is not None and "25" in desc and scope in desc
             tools = (await client.list_tools()).tools
-            assert scope in next(
-                t.description for t in tools if t.name == "list_campaigns"
-            )
+            tool_desc = next(t.description for t in tools if t.name == "list_campaigns")
+            assert tool_desc is not None and scope in tool_desc
             assert scope in README
-            snapshot = json.loads((await client.read_resource(uri)).contents[0].text)
+            resource = (await client.read_resource(uri)).contents[0]
+            assert isinstance(resource, TextResourceContents)
+            snapshot = json.loads(resource.text)
             assert snapshot["campaigns"] == vendor.campaigns[:25]
             assert snapshot["meta"] == {
                 "returned": 25,
@@ -149,7 +156,7 @@ def test_interrupted_report_preserves_partial_denominator(vendor):
                 "list_calls", {"page": 2, "limit": 100, **DATES}
             )
             assert result.is_error
-            assert result.content[0].text.startswith("UPSTREAM_ERROR:")
+            assert text(result.content[0]).startswith("UPSTREAM_ERROR:")
 
     asyncio.run(run())
     assert not vendor.mutations
@@ -215,12 +222,13 @@ def test_discovery_matches_documented_names_counts_and_effects():
                 table = README.split(f"<!-- {section}:start -->")[1].split(
                     f"<!-- {section}:end -->"
                 )[0]
-                documented = re.findall(r"^\| `([^`]+)` \|", table, re.MULTILINE)
+                documented = re.findall(r"^\| `([^`]+)` +\|", table, re.MULTILINE)
                 assert sorted(documented) == sorted(names)
                 assert f"{len(names)} {section}" in README.replace("live ", "")
             for item in [*tools, *prompts, *resources]:
                 assert item.title and item.description
             for entry in prompts:
+                assert entry.arguments is not None
                 assert all(arg.description for arg in entry.arguments)
             writes = {
                 "request_outbound_call": (True, False),
@@ -232,14 +240,20 @@ def test_discovery_matches_documented_names_counts_and_effects():
                 assert "confirm" not in fields
                 assert all(field["description"] for field in fields.values())
                 hints = tool.annotations
+                assert hints is not None
                 assert hints.open_world_hint is True
                 assert hints.read_only_hint is (tool.name not in writes)
                 assert (hints.destructive_hint, hints.idempotent_hint) == writes.get(
                     tool.name, (False, True)
                 )
                 effect = "Read" if hints.read_only_hint else "Write"
-                assert f"| `{tool.name}` | {effect} |" in README
+                assert re.search(
+                    rf"^\| `{re.escape(tool.name)}` +\| {effect} +\|",
+                    README,
+                    re.MULTILINE,
+                )
             body = await client.read_resource("smith-ai://capabilities")
+            assert isinstance(body.contents[0], TextResourceContents)
             inventory = json.loads(body.contents[0].text)
             assert inventory["counts"] == {
                 "R": 6,
@@ -299,8 +313,8 @@ def test_invalid_page_is_never_reported_as_a_complete_empty_result(
 
     result = asyncio.run(run())
     assert result.is_error
-    assert result.content[0].text.startswith("UPSTREAM_ERROR:")
-    assert "private" not in result.content[0].text
+    assert text(result.content[0]).startswith("UPSTREAM_ERROR:")
+    assert "private" not in text(result.content[0])
 
 
 def test_live_resource_uses_same_safe_vendor_error_as_list(vendor):
@@ -316,7 +330,7 @@ def test_live_resource_uses_same_safe_vendor_error_as_list(vendor):
     assert result.is_error
     with pytest.raises(ResourceError) as failure:
         asyncio.run(mcp.read_resource("smith-ai://campaigns"))
-    assert str(failure.value) == result.content[0].text
+    assert str(failure.value) == text(result.content[0])
     assert str(failure.value).startswith("PERMISSION_DENIED:")
     assert "private" not in str(failure.value)
     assert not vendor.mutations
