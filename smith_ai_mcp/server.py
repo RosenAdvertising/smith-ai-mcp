@@ -249,10 +249,13 @@ def request_outbound_call(
     ],
     instructions: Annotated[
         str,
-        Field(description="Direct user instructions for the receptionist, up to 2,000 characters."),
+        Field(
+            description="Direct user instructions for the receptionist, up to 2,000 characters."
+        ),
     ] = "",
     priority: Annotated[
-        Literal["normal", "urgent"], Field(description="Use urgent for a time-sensitive call.")
+        Literal["normal", "urgent"],
+        Field(description="Use urgent for a time-sensitive call."),
     ] = "normal",
 ) -> dict:
     """Ask a Smith.ai receptionist to place a real call and return the request response.
@@ -312,7 +315,8 @@ def update_campaign(
     campaign_id: CampaignId,
     name: Annotated[str, Field(description="Replacement campaign name.")] = "",
     script: Annotated[
-        str, Field(description="Replacement script from the user, up to 2,000 characters.")
+        str,
+        Field(description="Replacement script from the user, up to 2,000 characters."),
     ] = "",
     status: Annotated[
         str, Field(description="New status, up to 128 characters without controls.")
@@ -394,7 +398,9 @@ async def capabilities_resource() -> str:
             "version": mcp.version,
             "counts": {**counts, "prompts": len(prompts), "resources": len(resources)},
             "tools": entries,
-            "prompts": {p.name: [arg.name for arg in p.arguments or []] for p in prompts},
+            "prompts": {
+                p.name: [arg.name for arg in p.arguments or []] for p in prompts
+            },
             "resources": sorted(str(r.uri) for r in resources),
         },
         sort_keys=True,

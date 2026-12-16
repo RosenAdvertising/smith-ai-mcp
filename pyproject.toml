@@ -47,6 +47,9 @@ dev = [
     "pytest-cov>=6,<8",
 ]
 
+[tool.ruff]
+extend-exclude = ["tests/test_gold_standard_contract.py"]
+
 [tool.pyright]
 include = ["."]
 exclude = ["**/node_modules", "**/__pycache__", ".venv", "venv", "dist", "build"]

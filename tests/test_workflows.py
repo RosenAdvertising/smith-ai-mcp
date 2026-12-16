@@ -38,7 +38,7 @@ def test_worked_read_preserves_returned_campaign_status_without_filtering(vendor
                 README,
                 re.DOTALL,
             )
-            assert example and len(README[:example.end()].split()) <= 150
+            assert example and len(README[: example.end()].split()) <= 150
             page, limit = map(int, example.group(1, 2))
             assert (page, limit) == (1, 25)
             data = await call(client, "list_campaigns", page=page, limit=limit)
@@ -54,17 +54,24 @@ def test_worked_read_preserves_returned_campaign_status_without_filtering(vendor
             scope = "No status filter is sent. Returned statuses depend on Smith.ai."
             assert "25" in desc and scope in desc
             tools = (await client.list_tools()).tools
-            assert scope in next(t.description for t in tools if t.name == "list_campaigns")
+            assert scope in next(
+                t.description for t in tools if t.name == "list_campaigns"
+            )
             assert scope in README
             snapshot = json.loads((await client.read_resource(uri)).contents[0].text)
             assert snapshot["campaigns"] == vendor.campaigns[:25]
             assert snapshot["meta"] == {
-                "returned": 25, "requested_limit": 25, "has_more": None, "next_page": 2
+                "returned": 25,
+                "requested_limit": 25,
+                "has_more": None,
+                "next_page": 2,
             }
             next_page = await call(client, "list_campaigns", page=2)
             assert next_page["campaigns"] == vendor.campaigns[25:]
             assert next_page["meta"]["has_more"] is False
-            checklist = await prompt(client, "campaign_launch_checklist", campaign_name="Follow-up")
+            checklist = await prompt(
+                client, "campaign_launch_checklist", campaign_name="Follow-up"
+            )
             assert scope in checklist
             assert "Match names locally" in checklist
             assert "increment page until a short page" in checklist
@@ -81,10 +88,11 @@ def test_worked_read_preserves_returned_campaign_status_without_filtering(vendor
     "size,expected_counts",
     [(0, [0]), (101, [100, 1]), (200, [100, 100, 0]), (201, [100, 100, 1])],
 )
-def test_outcome_report_uses_records_read_through_short_page(vendor, size, expected_counts):
+def test_outcome_report_uses_records_read_through_short_page(
+    vendor, size, expected_counts
+):
     vendor.calls = [
-        {"id": str(i), "outcome": "connected" if i % 3 else None}
-        for i in range(size)
+        {"id": str(i), "outcome": "connected" if i % 3 else None} for i in range(size)
     ]
 
     async def run():
@@ -92,7 +100,10 @@ def test_outcome_report_uses_records_read_through_short_page(vendor, size, expec
             report = await prompt(client, "call_outcome_summary", **DATES)
             assert "list_calls(page=1, limit=100" in report
             assert all(value in report for value in DATES.values())
-            assert "Increment page by one until a short page returns fewer than 100" in report
+            assert (
+                "Increment page by one until a short page returns fewer than 100"
+                in report
+            )
             assert "calls actually read as the denominator, including unknown" in report
             assert "numerator and denominator" in report and "report no rate" in report
             assert "complete or partial" in report
@@ -134,7 +145,9 @@ def test_interrupted_report_preserves_partial_denominator(vendor):
             assert first["meta"]["returned"] == 100
             assert first["meta"]["next_page"] == 2
             vendor.failure = 503, "private"
-            result = await client.call_tool("list_calls", {"page": 2, "limit": 100, **DATES})
+            result = await client.call_tool(
+                "list_calls", {"page": 2, "limit": 100, **DATES}
+            )
             assert result.is_error
             assert result.content[0].text.startswith("UPSTREAM_ERROR:")
 
@@ -148,22 +161,41 @@ def test_reading_records_and_drafting_never_submit_an_outbound_request(vendor):
             await call(client, "get_call", call_id="call-1")
             await client.read_resource("smith-ai://recent_calls")
             brief = await prompt(
-                client, "receptionist_call_brief", contact_name="Example", purpose="Intake"
+                client,
+                "receptionist_call_brief",
+                contact_name="Example",
+                purpose="Intake",
             )
             assert "For a brief alone, stop here" in brief
             assert "outbound request is a write" in brief
             assert vendor.mutations == []
             number = "+12025550123"
-            await call(client, "request_outbound_call", contact_name="Example", phone_number=number)
-            await call(client, "create_campaign", name="Example", script="Hello", contacts=[])
+            await call(
+                client,
+                "request_outbound_call",
+                contact_name="Example",
+                phone_number=number,
+            )
+            await call(
+                client, "create_campaign", name="Example", script="Hello", contacts=[]
+            )
             await call(client, "update_campaign", campaign_id="demo-1", status="paused")
 
     asyncio.run(run())
-    assert vendor.reads == [("/calls/call-1", None), ("/calls", {"page": 1, "limit": 25})]
+    assert vendor.reads == [
+        ("/calls/call-1", None),
+        ("/calls", {"page": 1, "limit": 25}),
+    ]
     assert vendor.mutations == [
-        ("POST", "/calls/outbound", {
-            "contact_name": "Example", "phone_number": "+12025550123", "priority": "normal"
-        }),
+        (
+            "POST",
+            "/calls/outbound",
+            {
+                "contact_name": "Example",
+                "phone_number": "+12025550123",
+                "priority": "normal",
+            },
+        ),
         ("POST", "/campaigns", {"name": "Example", "script": "Hello", "contacts": []}),
         ("PATCH", "/campaigns/demo-1", {"status": "paused"}),
     ]
@@ -180,7 +212,9 @@ def test_discovery_matches_documented_names_counts_and_effects():
                 ("prompts", {p.name for p in prompts}),
                 ("resources", {str(r.uri) for r in resources}),
             ):
-                table = README.split(f"<!-- {section}:start -->")[1].split(f"<!-- {section}:end -->")[0]
+                table = README.split(f"<!-- {section}:start -->")[1].split(
+                    f"<!-- {section}:end -->"
+                )[0]
                 documented = re.findall(r"^\| `([^`]+)` \|", table, re.MULTILINE)
                 assert sorted(documented) == sorted(names)
                 assert f"{len(names)} {section}" in README.replace("live ", "")
@@ -208,7 +242,12 @@ def test_discovery_matches_documented_names_counts_and_effects():
             body = await client.read_resource("smith-ai://capabilities")
             inventory = json.loads(body.contents[0].text)
             assert inventory["counts"] == {
-                "R": 6, "W": 3, "D": 0, "U": 0, "prompts": 3, "resources": 6,
+                "R": 6,
+                "W": 3,
+                "D": 0,
+                "U": 0,
+                "prompts": 3,
+                "resources": 6,
             }
             assert inventory["tools"]["list_calls"]["pagination"]["class"] == "PG-A"
             assert inventory["tools"]["list_campaigns"]["pagination"]["class"] == "PG-B"
@@ -247,7 +286,9 @@ def test_pagination_preserves_vendor_fields_and_counts_only_this_page(monkeypatc
     "payload",
     [{"unexpected": []}, {"calls": ["private"]}, {"calls": [], "meta": "private"}],
 )
-def test_invalid_page_is_never_reported_as_a_complete_empty_result(monkeypatch, payload):
+def test_invalid_page_is_never_reported_as_a_complete_empty_result(
+    monkeypatch, payload
+):
     from smith_ai_mcp.client import SmithAIClient
 
     monkeypatch.setattr(SmithAIClient, "list_calls", lambda self, **kwargs: payload)

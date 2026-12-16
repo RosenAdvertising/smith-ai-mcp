@@ -47,7 +47,7 @@ class Vendor:
             rows = self.calls if path == "/calls" else self.campaigns
             limit = params["limit"]
             start = (params["page"] - 1) * limit
-            return self.response(200, {path[1:]: rows[start:start + limit]})
+            return self.response(200, {path[1:]: rows[start : start + limit]})
         data = {
             "/account": {"name": "Example"},
             "/calls/call-1": self.calls[0],
@@ -79,6 +79,7 @@ def gold_adapter(vendor):
     @asynccontextmanager
     async def factory(contract):
         async with Client(mcp, cache=None) as client:
+
             async def error_probe(code, marker):
                 if code == "VALIDATION_ERROR":
                     result = await client.call_tool("list_calls", {"page": marker})
@@ -107,11 +108,20 @@ def gold_adapter(vendor):
                 mutations=vendor.mutations,
                 error_probe=error_probe,
                 stdio="smith_ai_mcp.server:main",
-                stdio_env={"SMITH_API_KEY": "synthetic-key", "SMITH_AI_MCP_USE_KEYRING": "0"},
+                stdio_env={
+                    "SMITH_API_KEY": "synthetic-key",
+                    "SMITH_AI_MCP_USE_KEYRING": "0",
+                },
                 prompt_samples={
-                    "receptionist_call_brief": {"contact_name": "Example", "purpose": "Intake callback"},
+                    "receptionist_call_brief": {
+                        "contact_name": "Example",
+                        "purpose": "Intake callback",
+                    },
                     "campaign_launch_checklist": {"campaign_name": "Follow-up"},
-                    "call_outcome_summary": {"date_from": "2026-09-01", "date_to": "2026-09-07"},
+                    "call_outcome_summary": {
+                        "date_from": "2026-09-01",
+                        "date_to": "2026-09-07",
+                    },
                 },
                 tool_samples={
                     "get_account": {},
