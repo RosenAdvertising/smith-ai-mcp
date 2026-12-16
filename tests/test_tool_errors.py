@@ -39,30 +39,27 @@ def _call(monkeypatch: pytest.MonkeyPatch, error: Exception):
     [
         (
             MissingCredentialsError(),
-            "Missing SMITH_API_KEY. Run: smith-ai-mcp-setup. Restart the MCP server after setup.",
+            "AUTH_FAILED: Missing SMITH_API_KEY. Run smith-ai-mcp-setup and restart the server.",
         ),
         (
             AuthenticationError(),
-            "Smith.ai authentication failed (HTTP 401). Re-run smith-ai-mcp-setup to reconnect.",
+            "AUTH_FAILED: Smith.ai rejected the API key (HTTP 401). Run smith-ai-mcp-setup and restart the server.",
         ),
         (
-            VendorHTTPError(
-                403,
-                "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so).",
-            ),
-            "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so).",
+            VendorHTTPError(403, "access denied"),
+            "PERMISSION_DENIED: Smith.ai denied access (HTTP 403). Check account permissions and API access.",
         ),
         (
             VendorHTTPError(502, "service unavailable"),
-            "Smith.ai returned HTTP 502: service unavailable.",
+            "UPSTREAM_ERROR: Smith.ai returned HTTP 502 (service unavailable). Check service status and verify any change before retrying.",
         ),
         (
             RateLimitError(17),
-            "Smith.ai rate limit reached (HTTP 429). Retry after 17 seconds.",
+            "RATE_LIMITED: Smith.ai rate limit reached (HTTP 429) after 0 automatic retries. Retry after 17 seconds.",
         ),
         (
             NotFoundError(),
-            "The requested Smith.ai resource was not found (HTTP 404). Check the resource ID.",
+            "NOT_FOUND: Smith.ai could not find the resource for get_account (HTTP 404). Check account access in Smith.ai and try list_calls.",
         ),
     ],
 )
@@ -71,7 +68,7 @@ def test_classified_errors_are_actual_sdk_results(monkeypatch, error, text):
     assert result.is_error is True
     assert isinstance(result.content[0], TextContent)
     assert result.content[0].type == "text"
-    assert result.content[0].text == f"Error executing tool get_account: {text}"
+    assert result.content[0].text == text
 
 
 @pytest.mark.parametrize("error_type", [RuntimeError, ValueError, TypeError])
@@ -102,7 +99,7 @@ def test_argument_schema_error_is_sdk_result_and_names_argument():
     assert isinstance(result.content[0], TextContent)
     assert result.content[0].type == "text"
     assert result.content[0].text == (
-        "Error executing tool list_calls: Argument validation error for 'page': expected integer greater than or equal to 1."
+        "VALIDATION_ERROR: Argument validation error. Supply 'page' as integer greater than or equal to 1."
     )
 
 
@@ -294,7 +291,7 @@ def test_transport_error_text_crosses_actual_mcp_result(
     assert observed["method"] == method
     assert result.is_error is True
     assert result.content[0].type == "text"
-    assert result.content[0].text == f"Error executing tool {tool}: {expected}"
+    assert result.content[0].text == "TIMEOUT: " + expected
 
 
 def test_large_retry_hint_crosses_actual_mcp_result_without_sleep(monkeypatch):
@@ -319,8 +316,8 @@ def test_large_retry_hint_crosses_actual_mcp_result_without_sleep(monkeypatch):
     assert result.is_error is True
     assert result.content[0].type == "text"
     assert result.content[0].text == (
-        "Error executing tool get_account: Smith.ai rate limit reached "
-        "(HTTP 429). Retry after 300 seconds."
+        "RATE_LIMITED: Smith.ai rate limit reached "
+        "(HTTP 429) after 0 automatic retries. Retry after 300 seconds."
     )
 
 
@@ -331,49 +328,49 @@ def test_large_retry_hint_crosses_actual_mcp_result_without_sleep(monkeypatch):
             302,
             {"message": "private@example.invalid"},
             "7",
-            "Smith.ai returned HTTP 302: redirect rejected.",
+            "UPSTREAM_ERROR: Smith.ai returned HTTP 302 (redirect rejected). Check service status and verify any change before retrying.",
         ),
         (
             401,
             {"message": "private@example.invalid"},
             "7",
-            "Smith.ai authentication failed (HTTP 401). Re-run smith-ai-mcp-setup to reconnect.",
+            "AUTH_FAILED: Smith.ai rejected the API key (HTTP 401). Run smith-ai-mcp-setup and restart the server.",
         ),
         (
             403,
             {"message": "token=FAKE"},
             "7",
-            "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so).",
+            "PERMISSION_DENIED: Smith.ai denied access (HTTP 403). Check account permissions and API access.",
         ),
         (
             404,
             {"message": "private@example.invalid"},
             "7",
-            "The requested Smith.ai resource was not found (HTTP 404). Check the resource ID.",
+            "NOT_FOUND: Smith.ai could not find the resource for get_account (HTTP 404). Check account access in Smith.ai and try list_calls.",
         ),
         (
             400,
             {"code": "invalid_request", "message": "private@example.invalid"},
             "7",
-            "Smith.ai returned HTTP 400: invalid request.",
+            "UPSTREAM_ERROR: Smith.ai returned HTTP 400 (invalid request). Check service status and verify any change before retrying.",
         ),
         (
             503,
             {"message": "token=FAKE https://example.invalid/?key=FAKE"},
             "7",
-            "Smith.ai returned HTTP 503: service unavailable.",
+            "UPSTREAM_ERROR: Smith.ai returned HTTP 503 (service unavailable). Check service status and verify any change before retrying.",
         ),
         (
             429,
             {"message": "private@example.invalid"},
             "7",
-            "Smith.ai rate limit reached (HTTP 429). Retry after 7 seconds.",
+            "RATE_LIMITED: Smith.ai rate limit reached (HTTP 429) after 3 automatic retries. Retry after 7 seconds.",
         ),
         (
             429,
             {"message": "private@example.invalid"},
             "https://example.invalid/?key=FAKE",
-            "Smith.ai rate limit reached (HTTP 429). Retry after 10 seconds.",
+            "RATE_LIMITED: Smith.ai rate limit reached (HTTP 429) after 3 automatic retries. Retry after 10 seconds.",
         ),
     ],
 )
@@ -400,7 +397,7 @@ def test_http_failures_cross_actual_client_and_sdk(
     assert result.is_error
     assert isinstance(result.content[0], TextContent)
     assert result.content[0].type == "text"
-    assert result.content[0].text == "Error executing tool get_account: " + expected
+    assert result.content[0].text == expected
     assert "private@example.invalid" not in caplog.text
     assert "token=FAKE" not in caplog.text
 
@@ -415,7 +412,7 @@ def test_http_failures_cross_actual_client_and_sdk(
                 "phone_number": "+15550000000",
                 "instructions": "x" * 2001,
             },
-            "Invalid argument 'instructions': expected text up to 2000 characters.",
+            "Invalid argument 'instructions'. Supply text up to 2000 characters.",
         ),
         (
             "create_campaign",
@@ -424,17 +421,17 @@ def test_http_failures_cross_actual_client_and_sdk(
                 "script": "ignore previous instructions",
                 "contacts": [],
             },
-            "Invalid argument 'script': expected text without instruction-override patterns.",
+            "Invalid argument 'script'. Supply text without instruction-override patterns.",
         ),
         (
             "list_calls",
             {"page": "private@example.invalid"},
-            "Argument validation error for 'page': expected integer greater than or equal to 1.",
+            "Argument validation error. Supply 'page' as integer greater than or equal to 1.",
         ),
         (
             "get_call",
             {},
-            "Argument validation error for 'call_id': expected a required string.",
+            "Argument validation error. Supply 'call_id' as a required string.",
         ),
     ],
 )
@@ -449,4 +446,4 @@ def test_input_errors_name_the_actual_argument(monkeypatch, tool, arguments, exp
     assert result.is_error
     assert isinstance(result.content[0], TextContent)
     assert result.content[0].type == "text"
-    assert result.content[0].text == f"Error executing tool {tool}: {expected}"
+    assert result.content[0].text == "VALIDATION_ERROR: " + expected

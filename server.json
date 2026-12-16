@@ -1,0 +1,67 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.rosenadvertising/smith-ai-mcp",
+  "description": "Read Smith.ai call records, request outbound calls and manage outreach campaigns.",
+  "repository": {
+    "url": "https://github.com/RosenAdvertising/smith-ai-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "smith-ai-mcp",
+      "version": "0.2.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "SMITH_API_KEY",
+          "description": "Smith.ai API key from Dashboard, Settings, API.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "SMITH_AI_MCP_USE_KEYRING",
+          "description": "Set to 0 to disable keyring lookup.",
+          "default": "1",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "SMITH_AI_MCP_TRANSPORT",
+          "description": "Use stdio for local clients or streamable-http for an HTTP listener.",
+          "default": "stdio",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "SMITH_AI_MCP_HOST",
+          "description": "HTTP bind address.",
+          "default": "127.0.0.1",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "PORT",
+          "description": "HTTP listener port.",
+          "default": "8080",
+          "isRequired": false,
+          "format": "number"
+        },
+        {
+          "name": "SMITH_AI_MCP_ALLOWED_HOSTS",
+          "description": "Comma-separated allowed HTTP hosts. Required for non-loopback binds.",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "SMITH_AI_MCP_ALLOWED_ORIGINS",
+          "description": "Comma-separated allowed browser origins.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""Daybreak review probes at the registered MCP or real setup/storage boundary."""
+"""Secret storage and campaign update validation at the public boundaries."""
 
 import asyncio
 import os

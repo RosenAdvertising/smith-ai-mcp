@@ -1,4 +1,4 @@
-"""Regressions for pre-release canary findings A, B, and D."""
+"""Pagination, input validation, credential handling and safe error reporting."""
 
 from __future__ import annotations
 
