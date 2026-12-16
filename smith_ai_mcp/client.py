@@ -10,6 +10,13 @@ import requests
 from smith_ai_mcp import credentials
 
 BASE_URL = "https://api.smith.ai"
+FIRST_PAGE = 1
+DEFAULT_LIMIT = 25
+MAX_LIMIT = 100
+REQUEST_TIMEOUT = 30
+MAX_RATE_RETRIES = 3
+MAX_RETRY_WAIT = 60
+DEFAULT_RETRY_WAIT = 10
 logger = logging.getLogger(__name__)
 ACCESS_DENIED_MESSAGE = (
     "Smith.ai access denied: the connected account lacks permission for this action "
@@ -48,7 +55,8 @@ class VendorHTTPError(RuntimeError):
 
 
 class RateLimitError(RuntimeError):
-    def __init__(self, retry_after: int):
+    def __init__(self, retry_after: int, retries: int = 0):
+        self.retries = retries
         self.retry_after = retry_after
         super().__init__("rate_limited")
 
@@ -88,7 +96,7 @@ class ContactsValidationError(TypeError):
 credentials.load_into_environ(["SMITH_API_KEY"])
 
 
-def _retry_after_seconds(resp, default=10):
+def _retry_after_seconds(resp, default=DEFAULT_RETRY_WAIT):
     try:
         value = float(resp.headers.get("Retry-After", default))
         if math.isfinite(value) and value >= 1:
@@ -174,7 +182,7 @@ class SmithAIClient:
                 url,
                 params=params,
                 json=json_body,
-                timeout=30,
+                timeout=REQUEST_TIMEOUT,
                 allow_redirects=False,
             )
         except (requests.Timeout, requests.ConnectionError):
@@ -195,10 +203,10 @@ class SmithAIClient:
                 extra={"reason": "access_denied", "status": resp.status_code},
             )
             raise VendorHTTPError(403, ACCESS_DENIED_MESSAGE)
-        if resp.status_code == 429 and _rate_retries < 3:
+        if resp.status_code == 429 and _rate_retries < MAX_RATE_RETRIES:
             wait = _retry_after_seconds(resp)
-            if _retry_sleep + wait > 60:
-                raise RateLimitError(wait)
+            if _retry_sleep + wait > MAX_RETRY_WAIT:
+                raise RateLimitError(wait, _rate_retries)
             time.sleep(wait)
             return self._request(
                 method,
@@ -209,7 +217,7 @@ class SmithAIClient:
                 _retry_sleep=_retry_sleep + wait,
             )
         if resp.status_code == 429:
-            raise RateLimitError(_retry_after_seconds(resp))
+            raise RateLimitError(_retry_after_seconds(resp), _rate_retries)
         if resp.status_code == 404:
             raise NotFoundError(resp.status_code)
         if 300 <= resp.status_code < 400:
@@ -242,7 +250,9 @@ class SmithAIClient:
         return self.get("/account")
 
     # Calls
-    def list_calls(self, page=1, limit=25, date_from="", date_to=""):
+    def list_calls(
+        self, page=FIRST_PAGE, limit=DEFAULT_LIMIT, date_from="", date_to=""
+    ):
         params: dict[str, int | str] = {"page": page, "limit": limit}
         if date_from:
             params["date_from"] = date_from
@@ -266,7 +276,7 @@ class SmithAIClient:
         return self.post("/calls/outbound", body=body)
 
     # Campaigns
-    def list_campaigns(self, page=1, limit=25):
+    def list_campaigns(self, page=FIRST_PAGE, limit=DEFAULT_LIMIT):
         return self.get("/campaigns", params={"page": page, "limit": limit})
 
     def get_campaign(self, campaign_id):

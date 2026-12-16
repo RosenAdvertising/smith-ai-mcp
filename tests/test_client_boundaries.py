@@ -1,4 +1,4 @@
-"""Regressions for pre-release canary findings A, B, and D."""
+"""Pagination, input validation, credential handling and safe error reporting."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import pytest
 import requests
 from mcp.server.mcpserver.exceptions import ToolError
 from requests.structures import CaseInsensitiveDict
+
 from smith_ai_mcp import client as client_module
 from smith_ai_mcp import credentials, server
 from smith_ai_mcp.client import (

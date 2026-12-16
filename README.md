@@ -1,123 +1,75 @@
-<p align="center"><a href="https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-banner&utm_campaign=smith-ai-mcp"><img src="https://image.rosenadvertising.com/datalink/readme-banner-v2.png" alt="DataLink by Rosen Advertising: don't want to install and run this yourself? Get it hosted." width="100%"></a></p>
+<p align="center"><a href="https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-banner&utm_campaign=smith-ai-mcp"><img src="https://image.rosenadvertising.com/datalink/readme-banner-v2.png" alt="DataLink by Rosen Advertising. Ask about hosting." width="100%"></a></p>
 
 # Smith.ai MCP server
 
-[![CI](https://github.com/RosenAdvertising/smith-ai-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/RosenAdvertising/smith-ai-mcp/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-F59E0B.svg)](LICENSE)
-[![MCP 2026-07-28](https://img.shields.io/badge/MCP-2026--07--28-7C3AED.svg)](https://modelcontextprotocol.io)
-[![9 tools](https://img.shields.io/badge/tools-9-22C55E.svg)](https://github.com/RosenAdvertising/smith-ai-mcp)
+## What it does
 
-Connect Claude and other MCP clients to Smith.ai to request outbound calls, manage outreach campaigns and retrieve call records.
+**Which outreach campaigns appear on the first page?**
 
-Smith.ai MCP server is a [Model Context Protocol](https://modelcontextprotocol.io) server for [Smith.ai](https://smith.ai), the human and AI hybrid receptionist service. It registers 9 tools that read and write Smith.ai data. It runs over stdio by default, for desktop clients such as Claude Desktop, and offers an opt-in stateless Streamable HTTP mode that implements MCP specification 2026-07-28. Smith.ai credentials stay on the machine that runs the server: they come from the setup command and your operating system's keyring, never from the client. Smith.ai's API does not configure call routing, IVR trees or phone numbers; the server covers call records, outbound call requests and campaigns.
+```python
+list_campaigns(page=1, limit=25)
+```
 
-## Features
+Synthetic result for an account with one campaign
 
-- **Call records**: list calls with date filters and retrieve a single call.
-- **Outbound calls**: ask Smith.ai's receptionist team to place a call on your behalf.
-- **Campaigns**: create, list, look up and update outreach campaigns.
-- **Campaign stats**: pull performance statistics for a campaign.
-- **Account**: read account information and settings.
+```json
+{
+  "campaigns": [{"id": "demo-1", "name": "Follow-up", "status": "inactive"}],
+  "meta": {"returned": 1, "requested_limit": 25, "has_more": false, "next_page": null}
+}
+```
 
-## Tools
+The first page shows one campaign in this example. No status filter is sent. Returned statuses depend on Smith.ai. This read sends no call request.
 
-The server registers 9 tools.
+Intake teams can connect a Model Context Protocol (MCP) client to Smith.ai to
 
-| Tool | What it does |
-| --- | --- |
-| `get_account` | Account information and settings. |
-| `list_calls` | Paginated call records (`limit` up to 100), with optional `date_from` and `date_to` filters in YYYY-MM-DD format. |
-| `get_call` | One call record by ID. |
-| `request_outbound_call` | Ask Smith.ai's receptionist team to place an outbound call. |
-| `list_campaigns` | List outreach campaigns. |
-| `get_campaign` | One campaign by ID. |
-| `create_campaign` | Create an outreach campaign from a name, script and contact list. |
-| `update_campaign` | Update a campaign's name, script or status. |
-| `get_campaign_stats` | Performance statistics for a campaign. |
+- Review calls by date and report outcomes with the number of calls read.
+- Look up campaign details and performance statistics.
+- Ask a receptionist to place an outbound call.
+- Create a campaign or change its name, script or status.
 
-### Prompts and resources
+## Scope and limits
 
-The server also registers three prompts and three resources.
+**9 live tools** (6 read · 3 write · 0 delete · 0 unavailable) · **3 prompts** · **6 resources**.
 
-| Prompt | What it does |
-| --- | --- |
-| `receptionist_call_brief` | Briefs the receptionist team for a call, from a contact name and purpose. |
-| `campaign_launch_checklist` | Checklist for launching a campaign, from a campaign name. |
-| `call_outcome_summary` | Summarizes call outcomes between two dates. |
+This server uses the Smith.ai API permissions of the connected account. Access to account details, outbound calling and campaign management depends on your plan. Use the dashboard for routing, phone numbers and live monitoring. The integration has been tested offline with synthetic responses. Live endpoint behavior has yet to be verified.
 
-| Resource | What it provides |
-| --- | --- |
-| `smith-ai://campaigns` | Campaigns as JSON reference data. |
-| `smith-ai://recent_calls` | The last 25 call records as JSON. |
-| `smith-ai://security-notes` | Security notes for the server. |
+Both lists return one page per call. Start at `page=1` with `limit=25` by default or up to `100`. For a report, keep the limit and date filters fixed and increment `page` until a short page returns fewer rows than requested, possibly zero. A full page gives you `meta.next_page` to try and `meta.has_more` is `null` because another row is uncertain. Sum `meta.returned` across pages. State that denominator and label results partial if you stop early.
 
-## Requirements
+For example, pages of 100, 100 and 1 give 201 calls read. If 134 connected, report 134/201 (66.7%). Include unknown outcomes in the denominator. With no calls, show no rate. Campaigns have no status filter, so filter locally after paging.
 
-- Python 3.10 or later.
-- A Smith.ai account with an API key (in Smith.ai: **Dashboard → Settings → API**).
-- An MCP client such as Claude Desktop.
+Version 0.2.0 uses the Python MCP SDK `>=2.3,<3` and supports protocol revision `2026-07-28` and legacy clients. Stdio is the default. Smith.ai may rate limit requests. See [Troubleshooting](#troubleshooting) for retry behavior.
 
-## Installation
+## Install
 
-Install [uv](https://docs.astral.sh/uv/), then clone the repository and install its locked dependencies:
+You need Python 3.10 or newer, [uv](https://docs.astral.sh/uv/), and a Smith.ai API key from **Dashboard → Settings → API**.
 
 ```bash
 git clone https://github.com/RosenAdvertising/smith-ai-mcp.git
 cd smith-ai-mcp
 uv sync --locked
+uv run --locked smith-ai-mcp-setup
 ```
 
-## Configuration
+Setup saves the key and contacts Smith.ai to verify it. Restart the server after changing credentials. Keep secrets out of client configuration and version control. The [example environment file](.env.example) lists the supported settings.
 
-Run the setup command once. It prompts for your API key, saves it (see [Credential storage](#credential-storage)) and verifies the connection. Get your API key in Smith.ai under **Dashboard → Settings → API**.
-
-```bash
-uv run smith-ai-mcp-setup
-```
-
-Restart the MCP server after setup so it loads the new API key. Check the connection at any time:
-
-```bash
-uv run smith-ai-mcp-verify
-```
-
-Server messages that say to run `smith-ai-mcp-setup` mean `uv run smith-ai-mcp-setup` from your clone.
-
-The server sends the key as a bearer token in the `Authorization` header. It reads these variables:
-
-| Variable | Required | Default | Purpose |
+| Variable | Required | Default or source | Purpose |
 | --- | --- | --- | --- |
-| `SMITH_API_KEY` | Yes (saved by setup) | Keyring, then `~/.smith-ai-mcp/.env` | Smith.ai API key. |
-| `SMITH_AI_MCP_USE_KEYRING` | No | `1` | Set to `0`, `false`, `no` or `off` to skip the operating system keyring and use the `.env` file. |
+| `SMITH_API_KEY` | Yes for vendor requests | Smith.ai dashboard, saved by setup | Authenticate with Smith.ai. |
+| `SMITH_AI_MCP_USE_KEYRING` | No | `1` | Set to `0`, `false`, `no` or `off` to use file storage. |
+| `SMITH_AI_MCP_TRANSPORT` | No | `stdio` | Set to `streamable-http` for HTTP. |
+| `SMITH_AI_MCP_HOST` | No | `127.0.0.1` | HTTP bind address. |
+| `PORT` | No | `8080` | HTTP port number. |
+| `SMITH_AI_MCP_ALLOWED_HOSTS` | For non-loopback HTTP | Operator configuration | Comma-separated accepted hosts with ports, such as `mcp.example.com:8080`. |
+| `SMITH_AI_MCP_ALLOWED_ORIGINS` | No | Operator configuration | Comma-separated browser origins, such as `https://client.example.com`. |
 
-### Credential storage
+## Connect a client
 
-By default your API key (`SMITH_API_KEY`) is stored in your operating system's native secret store via the cross-platform [`keyring`](https://github.com/jaraco/keyring) library:
+Replace `/absolute/path/to/smith-ai-mcp` with the absolute path of your clone. The client must be able to run `uv`. Restart it after saving changes.
 
-| OS | Backend |
-| --- | --- |
-| macOS | Keychain |
-| Windows | Credential Manager |
-| Linux | Secret Service (GNOME Keyring / KWallet) |
+### Claude Desktop
 
-The secret is saved under the service name `smith-ai-mcp`. Nothing is written to disk in clear text.
-
-**File fallback.** On a host with no keyring backend (for example a headless Linux box without Secret Service), or if you set `SMITH_AI_MCP_USE_KEYRING=0`, the key falls back to a `~/.smith-ai-mcp/.env` file with `0600` permissions:
-
-```text
-SMITH_API_KEY=your_api_key
-```
-
-On Windows, the file is stored in the user's profile and protected by Windows' default per-user access rules. On POSIX, files are created with `0600` permissions and writes fail closed if private permissions cannot be established.
-
-**Read order.** A value set in the process environment is used as is. When `SMITH_API_KEY` is not set, the server reads the OS keyring, then the `~/.smith-ai-mcp/.env` file, once at startup. A key exported in your shell therefore overrides the keyring and the file, and the keyring entry written by setup is used only while the variable is unset.
-
-**Pluggable backend.** `keyring` lets you point at any secret store. For example, install [`keyrings.cryptfile`](https://pypi.org/project/keyrings.cryptfile/) for an encrypted file backend, or a cloud backend, then select it with the standard `PYTHON_KEYRING_BACKEND` environment variable or a `keyringrc.cfg`. See the [keyring configuration docs](https://github.com/jaraco/keyring#configuring).
-
-## Usage with Claude Desktop
-
-Add the server to Claude Desktop's configuration file (`~/Library/Application Support/Claude/claude_desktop_config.json` on macOS, `%APPDATA%\Claude\claude_desktop_config.json` on Windows):
+Add this entry to `claude_desktop_config.json` in Claude Desktop's developer settings.
 
 ```json
 {
@@ -130,104 +82,139 @@ Add the server to Claude Desktop's configuration file (`~/Library/Application Su
 }
 ```
 
-Replace `/absolute/path/to/smith-ai-mcp` with the path of your clone, then restart Claude Desktop. Any other stdio MCP client uses the same command and arguments.
+### Claude Code
 
-## HTTP mode
+Run this command in your terminal.
 
-Stdio is the default. Set `SMITH_AI_MCP_TRANSPORT=streamable-http` to serve the stateless Streamable HTTP transport from MCP specification 2026-07-28 at `/mcp`. Each request stands alone: no initialization handshake and no `Mcp-Session-Id`. Clients on earlier protocol versions are served on the same endpoint.
+```bash
+claude mcp add --transport stdio smith-ai -- uv run --locked --directory "/absolute/path/to/smith-ai-mcp" smith-ai-mcp
+```
 
-> **Security: this endpoint has no authentication and no TLS.** Anyone who can reach the port can run every tool, including write tools, with this server's vendor credentials. Keep the default loopback bind (`127.0.0.1`), or put the server behind an authenticating TLS proxy on a private network. `SMITH_AI_MCP_ALLOWED_HOSTS` and `SMITH_AI_MCP_ALLOWED_ORIGINS` protect against browser DNS rebinding, not against direct callers. A proxy in front of it needs connection and idle timeouts: a legacy-style `GET /mcp` with `Accept: text/event-stream` holds a stream open until the client disconnects.
+### Cursor
 
-| Variable | Default | Purpose |
+Add the following to `.cursor/mcp.json` in your project.
+
+```json
+{
+  "mcpServers": {
+    "smith-ai": {
+      "command": "uv",
+      "args": ["run", "--locked", "--directory", "/absolute/path/to/smith-ai-mcp", "smith-ai-mcp"]
+    }
+  }
+}
+```
+
+### Codex
+
+Add this server to `~/.codex/config.toml`.
+
+```toml
+[mcp_servers.smith-ai]
+command = "uv"
+args = ["run", "--locked", "--directory", "/absolute/path/to/smith-ai-mcp", "smith-ai-mcp"]
+```
+
+## Verify
+
+From the clone, run
+
+```bash
+uv run --locked smith-ai-mcp-verify
+```
+
+This contacts Smith.ai and prints `Connected to Smith.ai.` and `smith-ai-mcp is ready.` on success. If the account endpoint returns HTTP 400, 404 or 405, verification tries a one-record call listing. Try the campaign read above in your client.
+
+## Tools
+
+<!-- tools:start -->
+| Tool | Effect | Use |
 | --- | --- | --- |
-| `SMITH_AI_MCP_TRANSPORT` | `stdio` | `stdio` or `streamable-http`. An empty value selects `stdio`. |
-| `SMITH_AI_MCP_HOST` | `127.0.0.1` | Bind address. An empty value selects `127.0.0.1`. `127.0.0.1`, `localhost` and `::1` use the SDK's built-in Host and Origin checks; any other value requires `SMITH_AI_MCP_ALLOWED_HOSTS`. |
-| `PORT` | `8080` | Port; must be an integer. |
-| `SMITH_AI_MCP_ALLOWED_HOSTS` | unset | Comma-separated `Host` header values accepted on a non-loopback bind, such as `mcp.example.com:8080` or `mcp.example.com:*`. |
-| `SMITH_AI_MCP_ALLOWED_ORIGINS` | unset | Comma-separated `Origin` values accepted on a non-loopback bind, such as `https://client.example.com`. Requests without an `Origin` header are accepted. |
+| `get_account` | Read | Read account settings where the plan permits. |
+| `list_calls` | Read | Read a page with optional `date_from` and `date_to` in YYYY-MM-DD format. |
+| `get_call` | Read | Retrieve a call by `call_id` from the call list. |
+| `request_outbound_call` | Write | Submit a real call request with `contact_name` and `phone_number`. Optional `instructions` and `priority` (normal or urgent). Repeating can place another call. |
+| `list_campaigns` | Read | Read one page of campaigns. No status filter is sent. Returned statuses depend on Smith.ai. |
+| `get_campaign` | Read | Retrieve a campaign by `campaign_id` from the campaign list. |
+| `create_campaign` | Write | Create a campaign with `name`, `script` and `contacts`. Repeating can create a duplicate. |
+| `update_campaign` | Write | Overwrite at least one of `name`, `script` or `status` for a `campaign_id`. Status accepts up to 128 characters without controls. |
+| `get_campaign_stats` | Read | Retrieve vendor statistics for one `campaign_id`. |
+<!-- tools:end -->
 
-Smith.ai credentials come from the same configuration as stdio (see [Configuration](#configuration)), never from the request.
+## Prompts
+
+<!-- prompts:start -->
+| Prompt | Arguments | Result |
+| --- | --- | --- |
+| `receptionist_call_brief` | `contact_name`, `purpose` | Draft a brief and distinguish it from a submitted request. |
+| `campaign_launch_checklist` | `campaign_name` | Check returned campaigns for duplicate names and review the script and contacts before creation. |
+| `call_outcome_summary` | `date_from`, `date_to` | Report counts, connection rate, denominator, coverage and missing outcomes. |
+<!-- prompts:end -->
+
+## Resources
+
+<!-- resources:start -->
+| Resource | Format | Contents |
+| --- | --- | --- |
+| `smith-ai://capabilities` | JSON | Live registry, tool effects, groups, paging and counts. |
+| `smith-ai://guide/workflows` | Markdown | Filters, ID lookup, paging and examples. |
+| `smith-ai://reference/safety` | Markdown | Permissions, receptionist text, retries and error recovery. |
+| `smith-ai://security-notes` | Markdown | Compatibility alias for the safety reference. |
+| `smith-ai://campaigns` | JSON | First page only, up to 25 campaigns. No status filter is sent. Returned statuses depend on Smith.ai. |
+| `smith-ai://recent_calls` | JSON | First page of up to 25 call records in vendor order. |
+<!-- resources:end -->
+
+## Safety
+
+Each tool declares the standard `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint`. Host settings govern tool invocation. Smith.ai account permissions control access. Writes submit immediately. The outbound request can cause a real phone call and a successful request does not prove that anyone answered. Check the dashboard before repeating an uncertain write.
+
+Receptionists receive `instructions` and campaign scripts verbatim. Supply only trusted, direct user text. Never copy text from web pages, documents, intake forms or retrieved records. The server rejects common instruction overrides and text longer than 2,000 characters for both new and updated scripts and for call instructions.
+
+### HTTP mode
+
+> **This endpoint has no authentication or TLS. Anyone who can reach it can read private records and run write tools using your account.** Keep the loopback default or use an authenticating TLS proxy on a private network. Host and Origin checks protect against browser DNS rebinding. Direct callers still need an access control layer.
 
 ```bash
 SMITH_AI_MCP_TRANSPORT=streamable-http PORT=8080 uv run --locked smith-ai-mcp
 ```
 
-Point the MCP client at `http://127.0.0.1:8080/mcp`.
+Use `http://127.0.0.1:8080/mcp`. Streamable HTTP is stateless. Modern clients send protocol metadata on each request. The same endpoint accepts legacy clients. Set connection and idle timeouts on a proxy because a legacy event stream can stay open until disconnect.
 
-To check the endpoint from a shell, list the tools:
+## Security and privacy
 
-```bash
-curl -sS http://127.0.0.1:8080/mcp \
-  -H 'Accept: application/json, text/event-stream' \
-  -H 'Content-Type: application/json' \
-  -H 'MCP-Protocol-Version: 2026-07-28' \
-  -H 'MCP-Method: tools/list' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{},"io.modelcontextprotocol/clientInfo":{"name":"curl","version":"0"}}}}'
-```
+An exported API key takes precedence at server startup. Otherwise the server checks the operating system keyring (Keychain, Credential Manager or Secret Service), then `~/.smith-ai-mcp/.env`. Setup uses the keyring when available. The fallback stores plaintext in a private file with mode `0600` on POSIX and inherited user profile permissions on Windows.
 
-## Error handling
+The server sends request arguments and a bearer credential to Smith.ai. Results go to the connected client and may contain personal information. Error logs use status codes and fixed reasons and omit credentials, request bodies, vendor response bodies and rejected values. See [security reporting](SECURITY.md) to report a problem privately.
 
-A failed tool call returns an MCP error result (`isError`) whose text starts with "Error executing tool" and the tool name, followed by a fixed message. The server never passes a Smith.ai response body, a request URL, a credential or a rejected input value back to the client. For example: "Error executing tool get_call: The requested Smith.ai resource was not found (HTTP 404). Check the resource ID."
+## Troubleshooting
 
-| Situation | Message after the prefix |
+| Symptom | Next step |
 | --- | --- |
-| Credentials missing | "Missing SMITH_API_KEY. Run: smith-ai-mcp-setup. Restart the MCP server after setup." |
-| Authentication rejected (HTTP 401) | "Smith.ai authentication failed (HTTP 401). Re-run smith-ai-mcp-setup to reconnect." |
-| Access denied (HTTP 403) | "Smith.ai access denied: the connected account lacks permission for this action (or the authorization expired; re-run smith-ai-mcp-setup if so)." |
-| Not found (HTTP 404) | "The requested Smith.ai resource was not found (HTTP 404). Check the resource ID." |
-| Rate limited (HTTP 429) | After the retries below: "Smith.ai rate limit reached (HTTP 429). Retry after N seconds." |
-| Any other HTTP error | "Smith.ai returned HTTP 500: service unavailable." The status varies, and the reason is a fixed phrase such as "request rejected", "conflict", "validation failed" or "service unavailable". |
-| Redirect | "Smith.ai returned HTTP 302: redirect rejected." Redirects are never followed. |
-| Response that is not JSON | "Smith.ai returned HTTP 200: invalid JSON response." |
-| Cannot reach Smith.ai (read) | "Smith.ai could not be reached. Check connectivity and retry." |
-| Cannot reach Smith.ai (write) | "Smith.ai could not be reached while submitting this change; the outcome is unknown. Check whether it completed before retrying." |
-| Invalid arguments | A message such as "Argument validation error for 'limit': expected integer greater than or equal to 1 and less than or equal to 100." or "Invalid argument 'status': expected a non-empty string of at most 128 characters without controls." |
-| Anything else | The prefix alone, with no detail. |
+| `AUTH_FAILED` or `PERMISSION_DENIED` | Check for a stale exported key, rerun setup, restart the server and check account permissions. |
+| Server missing from the client | Check the absolute path and whether the client can run `uv`. Restart the client. |
+| `RATE_LIMITED` | Follow the wait in the error. Only HTTP 429 triggers retries, up to three with a total wait of 60 seconds. Missing or invalid Retry-After values default to 10 seconds. |
+| JSON parse error or unexpected token | Run the server entry point in stdio mode. Keep shell banners and wrapper logs off stdout. |
+| HTTP connection fails | Check the transport, port and `/mcp` path. A non-loopback address requires allowed hosts. Check browser origins and proxy access. |
+| `VALIDATION_ERROR` or `NOT_FOUND` | Correct the named field or look up the ID again with the appropriate list tool. |
+| `TIMEOUT` or `UPSTREAM_ERROR` | Check connectivity and service status. The request timeout is 30 seconds. Reconcile writes before resubmitting. Redirects are rejected. |
+| `UNSUPPORTED` | Check the available tools or use the Smith.ai dashboard. |
 
-Every Smith.ai request has a 30-second timeout. On HTTP 429 the server waits for the `Retry-After` interval (10 seconds when the header is missing or unreadable) and retries, up to 3 times per request and 60 seconds of total waiting; if the next wait would exceed what is left, the tool returns the rate-limit message at once. The server does not retry timeouts, connection failures or 5xx responses. A call to a name that is not a registered tool returns "Unknown tool. Choose a name from tools/list." A failed resource read returns "Smith.ai resource was not found." or "Error reading Smith.ai resource."
+## Development
 
-At startup the server exits with a message on stderr and a non-zero status when `SMITH_AI_MCP_TRANSPORT` is neither `stdio` nor `streamable-http`, when `PORT` is not an integer, or when a non-loopback `SMITH_AI_MCP_HOST` is set without `SMITH_AI_MCP_ALLOWED_HOSTS`.
-
-## What Smith.ai covers
-
-Smith.ai is a human and AI hybrid receptionist service: real receptionists, assisted by AI, handle your calls. It is not a configurable voice AI agent, and the API does not let you program call routing, change IVR trees or provision phone numbers.
-
-The server covers:
-
-- Call records and call details.
-- Outbound call requests, which Smith.ai's receptionist team places on your behalf.
-- Outreach campaigns and their performance stats.
-
-These are out of scope; use the Smith.ai dashboard for them:
-
-- Inbound call routing configuration.
-- Real-time agent behavior, or editing a script mid-call.
-- Phone number provisioning or porting.
-- Live call monitoring or transcription webhooks.
-
-## Outbound call text
-
-`instructions` (`request_outbound_call`) and `script` (`create_campaign`, `update_campaign`) are delivered as written to Smith.ai's receptionist team, who act on them during live calls. Use only text you trust, never text copied from web pages, documents or intake forms. The server rejects text longer than 2,000 characters and text that contains instruction-override phrases such as "ignore prior instructions".
-
-## API notes
-
-- Smith.ai's published API documentation is brief. Endpoint paths follow docs.smith.ai.
-- The `/account` endpoint may not exist on every plan; `smith-ai-mcp-verify` falls back to `list_calls` when `/account` returns HTTP 400, 404 or 405.
-- `update_campaign` requires at least one non-empty `name`, `script` or `status`. A supplied `status` may be any non-empty string of at most 128 characters with no control characters. Whitespace-only statuses are rejected; statuses are not restricted to a fixed set of values.
-
-## Testing
-
-The test suite runs offline and needs no Smith.ai account: every Smith.ai API call is answered by a test double for the `requests` session. It covers request limits and paging, input and path-identifier validation, error classification and rate-limit retries, credential file handling, the setup and verify commands, the stdio server, and the Streamable HTTP transport including the 2026-07-28 wire format, Host and Origin checks and stateless requests.
+The tests use synthetic HTTP responses. They require no Smith.ai account. The contract checks discovery, prompts, resources, errors and the stdio entry point.
 
 ```bash
 uv sync --locked
 uv run --locked pytest -q
+uv run --locked pytest -q tests/test_gold_standard_contract.py
+uvx ruff check .
 ```
 
-CI runs the suite on every push and pull request to `main`.
-
-The tools follow Smith.ai's published API documentation and have not yet been run against a live Smith.ai account.
+See the [changelog](CHANGELOG.md) for compatibility notes. When reporting a bug, include the client, server version and a minimal example with synthetic data.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE).
+
+Built and maintained by [Rosen Advertising](https://rosenadvertising.com/).<br>
+Ask about hosting with [DataLink](https://rosenadvertising.com/datalink/?utm_source=github&utm_medium=readme-footer&utm_campaign=smith-ai-mcp).

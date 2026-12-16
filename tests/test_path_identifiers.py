@@ -9,6 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 import requests
+
 from smith_ai_mcp.client import SmithAIClient
 
 CASES = [

@@ -1,4 +1,4 @@
-"""Daybreak review probes at the registered MCP or real setup/storage boundary."""
+"""Secret storage and campaign update validation at the public boundaries."""
 
 import asyncio
 import os
@@ -7,6 +7,7 @@ from unittest.mock import Mock
 
 import pytest
 from mcp.types import CallToolRequestParams
+
 from smith_ai_mcp import client, credentials, server
 
 

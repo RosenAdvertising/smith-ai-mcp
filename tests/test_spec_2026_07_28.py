@@ -161,7 +161,7 @@ def test_cacheable_results_are_complete_private_and_deterministic() -> None:
     assert len(first_names) == 9
     assert all(tool["inputSchema"]["type"] == "object" for tool in first_tools["tools"])
     assert len(prompts["prompts"]) == 3
-    assert len(resources["resources"]) == 3
+    assert len(resources["resources"]) == 6
     assert templates["resourceTemplates"] == []
 
     tools_by_name = {tool["name"]: tool for tool in first_tools["tools"]}
@@ -170,6 +170,7 @@ def test_cacheable_results_are_complete_private_and_deterministic() -> None:
         assert properties["page"]["minimum"] == 1
         assert properties["limit"] == {
             "default": 25,
+            "description": "Records per page, default 25, maximum 100.",
             "maximum": 100,
             "minimum": 1,
             "title": "Limit",
